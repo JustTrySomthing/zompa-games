@@ -101,7 +101,15 @@ for _,def in ipairs(boards) do
       local ok,event=engine.apply(board,action)
       assert(ok,event)
     end
-    if board.winner~=nil then completed=completed+1 end
+    if board.winner~=nil then completed=completed+1
+    else
+      local living={}
+      for _,piece in ipairs(board.units) do
+        if piece.hp>0 then living[#living+1]=('%d:%s@%d,%d=%d'):format(piece.owner,piece.class,piece.r,piece.c,piece.hp) end
+      end
+      print(('%s match %d stalled, fortress Health %d/%d. Troops: %s. Last actions: %s'):format(def.name,match,
+        board.forts[1].hp,board.forts[2].hp,table.concat(living,' '),table.concat(board.history,' ',math.max(1,#board.history-15))))
+    end
     local restored=assert(rules.restore(engine.serialize(board)))
     assert(restored.rng==board.rng and restored.winner==board.winner and restored.moves==board.moves)
   end

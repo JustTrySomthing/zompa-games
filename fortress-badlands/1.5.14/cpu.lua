@@ -313,8 +313,11 @@ local function makeChooser(rules)
     end
     -- After a long stretch without combat, take more chances to break the standoff.
     local urgency=math.max(0,(quietTurns-8)/16)
-    local caution=1-.65*urgency
-    local setupWeight=.14+.14*urgency
+    -- On Four Corners, both armies can wait behind the central choke points.
+    -- Apply steady pressure to open a route and reach the opposite edge.
+    local siegePressure=rules.board.sideFacingFortresses and math.min(1,math.max(0,(state.moves-45)/75)) or 0
+    local caution=1-.65*math.max(urgency,siegePressure)
+    local setupWeight=.14+.14*math.max(urgency,siegePressure)
     local originRisk,breaches={},{}
     local enemyView=setmetatable({turn=3-state.turn},{__index=state})
     local ownClaims,enemyClaims
@@ -399,6 +402,9 @@ local function makeChooser(rules)
             +13*urgency-.65*(originRisk[piece.id]+odds*(reply-originRisk[piece.id]))
           -- Opening another section is secondary when troops can advance safely.
           if hasSafeAdvance then score=score*.52 end
+          if siegePressure>0 and breach.value>0 then
+            score=score+siegePressure*(9+math.min(10,breach.value))
+          end
         else
           local value,kill,odds=attackValue(piece,target,ownFort)
           if kill and target==enemyFort then return action end
@@ -417,6 +423,9 @@ local function makeChooser(rules)
           end
           local replyRisk=odds*hitRisk+(1-odds)*missRisk
           score=value+caution*(.85*(originRisk[piece.id]-replyRisk)-.35*replyRisk)+12*urgency
+          if siegePressure>0 then
+            score=score+siegePressure*(target==enemyFort and 30 or 17)
+          end
           local threat=fortThreats[target.id]
           if threat then score=score+defense*threat*(.5+.5*odds) end
         end
@@ -471,6 +480,10 @@ local function makeChooser(rules)
           and (piece.r-rules.board.middle)*(state.turn==1 and -1 or 1)<=0 then
           score=score+2*math.min(3,progress[action])
         end
+        if siegePressure>0 then
+          score=score+siegePressure*(7*math.min(3,advance)+2*(from-to))
+          if rules.canAttack(state,destination,enemyFort) then score=score+12*siegePressure end
+        end
         if rules.resurrectionMove(state,piece,action.r,action.c) then
           local bestUpgrade=-math.huge
           for i,kind in ipairs(rules.resurrectionClasses) do
@@ -495,7 +508,7 @@ local function makeChooser(rules)
         if defense>0 then
           local homeFrom,homeTo=rules.distance(piece,ownFort),rules.distance(action,ownFort)
           local closing=math.min(5,homeFrom)-math.min(5,homeTo)
-          score=score+defense*(.32*closing+.44*math.max(-3,math.min(3,coverageGain)))
+          score=score+defense*(1-.65*siegePressure)*(.32*closing+.44*math.max(-3,math.min(3,coverageGain)))
         end
         score=score-7*(recentMoves[rules.encode(action)] or 0)
         local previous=state.previous
