@@ -26,7 +26,8 @@ local function drawSetup(g,layout,fonts,setup,frame,preview)
   local footerY=y+h-footerH-9
   local rowH=math.min(36,math.max(19,math.floor((h-175)/9)))
   if h<320 then rowH=math.max(12,math.min(24,math.floor((h-165)/8))) end
-  local sectionsH=setup.advanced and (8*rowH+16) or 0
+  local showResurrection=boards[options.board].hasSoldiers
+  local sectionsH=setup.advanced and (7*rowH+12+(showResurrection and rowH+4 or 0)) or 0
   local advanceH=compact and 28 or 35
   local advanceY=footerY-sectionsH-advanceH-10
   local previewY=pickerY+pickerH+7
@@ -114,9 +115,11 @@ local function drawSetup(g,layout,fonts,setup,frame,preview)
     row('wallHealth','Section Health',ry+rowH,'step',options.wall,1,50)
     row('wallShield','Section Shield',ry+2*rowH,'step',options.wall,0,11)
     row('overWall','Ranged Fire Over Wall',ry+3*rowH,'switch',options.wall)
-    ry=ry+4*rowH+4
-    rect({x=left,y=ry,w=span,h=rowH},{.088,.10,.133})
-    row('resurrection','Soldier Resurrection',ry,'switch',true)
+    if showResurrection then
+      ry=ry+4*rowH+4
+      rect({x=left,y=ry,w=span,h=rowH},{.088,.10,.133})
+      row('resurrection','Soldier Resurrection',ry,'switch',true)
+    end
   end
   local bw=(span-9)*.5
   if not setup.review then button('back','Back',{x=left,y=footerY,w=bw,h=footerH},{.20,.21,.25},true) end
@@ -162,6 +165,7 @@ function ui.tapSetup(setup,x,y)
         if setup.options.board~=key then
           setup.options.board=key
           setup.options.crateCount=boards[key].crateCount
+          if not boards[key].hasSoldiers then setup.options.resurrection=false end
         end
         setup.dropdown=false
       else
@@ -483,8 +487,9 @@ function ui.matchBrief(g,layout,fonts,options,frame)
   local gap=options.crates and options.wall and 6 or 0
   local resurrectionDetail=board.wallRing and 'Flank the enemy Fortress to choose a full-Health warrior.'
     or 'Reach the enemy back row to choose a full-Health warrior.'
-  local resurrectionH=options.resurrection and (detailOffset+bodyHeight(resurrectionDetail)+9) or 0
-  local resurrectionGap=options.resurrection and (options.wall or options.crates) and 6 or 0
+  local showResurrection=options.resurrection and board.hasSoldiers
+  local resurrectionH=showResurrection and (detailOffset+bodyHeight(resurrectionDetail)+9) or 0
+  local resurrectionGap=showResurrection and (options.wall or options.crates) and 6 or 0
   local panelH=110+crateH+wallH+gap+resurrectionH+resurrectionGap
   local scale=math.min(1,(h-10)/panelH)
   local top=ui.boardDialogTop(layout,panelH*scale)
@@ -546,7 +551,7 @@ function ui.matchBrief(g,layout,fonts,options,frame)
     icon('wall',ry+23)
     ry=ry+wallH
   end
-  if options.resurrection then
+  if showResurrection then
     ry=ry+resurrectionGap
     section('Soldier Resurrection',resurrectionDetail,resurrectionH)
     paint(g,gold)

@@ -199,9 +199,15 @@ for _,localMode in ipairs({'solo','local'}) do
       paint()
     end
     assert(settings.options.board=='classic')
+    setupTap('advanced')
+    assert(settings.hits.resurrection,'Classic offers Soldier Resurrection')
+    if layout.id=='corners' then setupTap('resurrection') end
     setupTap('picker')
     setupTap(layout.id)
-    setupTap('advanced')
+    if layout.id=='corners' then
+      assert(not settings.hits.resurrection and not settings.options.resurrection,
+        'Soldier-free battlefield hides and clears Resurrection')
+    else assert(settings.hits.resurrection) end
     assert(not settings.hits.crateCount1)
     for _,key in ipairs({'crates','destroyCrates','wall','wallHealth1','overWall'}) do setupTap(key) end
     assert(wallSections>0 and not next(getState().walls),'preview must be live and isolated')

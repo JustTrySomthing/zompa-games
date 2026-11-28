@@ -31,6 +31,14 @@ function variants.encode(options)
   return base..resurrection
 end
 
+function variants.supportsResurrection(options)
+  return boards[options.board or 'classic'].hasSoldiers
+end
+
+function variants.hasMatchBrief(options)
+  return options.crates or options.wall or options.resurrection and variants.supportsResurrection(options)
+end
+
 function variants.enabled(options)
   return options.resurrection or options.wall or options.traps or options.potions or options.crates
     or options.board and options.board~='classic'

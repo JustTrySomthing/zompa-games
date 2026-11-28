@@ -44,6 +44,14 @@ local function register(board,code)
   board.code=board.code or code
   board.middle=math.floor(#board.rows/2)
   board.columns=math.max((table.unpack or unpack)(board.rows))
+  local formations=board.formation or board.blue and {board.blue}
+  -- Classic builds its standard army in rules.lua.
+  board.hasSoldiers=not formations
+  for _,team in ipairs(formations or {}) do
+    for _,line in ipairs(team) do
+      if line:find('S',1,true) then board.hasSoldiers=true end
+    end
+  end
   if board.footprint then
     board.gaps={}
     for r,columns in pairs(board.footprint) do

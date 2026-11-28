@@ -2917,7 +2917,7 @@ local function readOnline()
   if #tokens==0 and oldCount<2 then
     if intro and not intro.help then intro=nil end
     overlay={type='opening',opening=opening,elapsed=0}
-    if options.crates or options.wall or options.resurrection then overlay={type='brief',next=overlay} end
+    if timers.variants.hasMatchBrief(options) then overlay={type='brief',next=overlay} end
   elseif oldCount<0 and phase then
     intro=nil
     overlay={type='battle',event=synced.last,elapsed=0}
@@ -3046,7 +3046,7 @@ function timers.backFromOpening()
     timers.settings.dropdown=false
     timers.settings.hits=nil
     timers.settings.error=nil
-  elseif overlay.type=='opening' and (state.options.crates or state.options.wall or state.options.resurrection) then
+  elseif overlay.type=='opening' and timers.variants.hasMatchBrief(state.options) then
     overlay={type='brief',next=overlay}
     sessionSave(startSave.brief)
   else
@@ -3070,6 +3070,7 @@ end
 local function startMatch()
   local setup=timers.settings
   local options=setup.options
+  if not timers.variants.supportsResurrection(options) then options.resurrection=false end
   if mode=='online' then
     if onlineSide~=1 or pending or not onlineAllowed or lastOnlineCount~=0 then
       setup.error='Waiting for the invitation to sync.'
@@ -3090,7 +3091,7 @@ local function startMatch()
     local opening=rules.initiative(state.seed)
     state=rules.new(state.seed,opening.first,options)
     overlay={type='opening',opening=opening}
-    if options.crates or options.wall or options.resurrection then overlay={type='brief',next=overlay} end
+    if timers.variants.hasMatchBrief(options) then overlay={type='brief',next=overlay} end
     sessionSave(overlay.type=='brief' and startSave.brief or startSave.ready)
   end
   setup.open=false
@@ -3511,7 +3512,7 @@ function love.load()
   introTime=0
   if opening then
     overlay={type='opening',opening=opening,elapsed=resumeOpening=='rolling' and 0 or nil}
-    if resumeOpening=='brief' then overlay={type='brief',next=overlay} end
+    if resumeOpening=='brief' and timers.variants.hasMatchBrief(state.options) then overlay={type='brief',next=overlay} end
   elseif resumeReward then
     overlay={type='battle',event=state.last,elapsed=COMBAT_READY_TIME+RESULT+REWARD_REVEAL+REWARD_FADE+.24,
       bonusElapsed=rewardShown and BONUS_TIME+BONUS_HOLD+.24 or nil}
