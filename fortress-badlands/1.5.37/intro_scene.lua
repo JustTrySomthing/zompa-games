@@ -1,0 +1,83 @@
+local scene={duration=4.8,transition=4.46}
+local barbarianPoses={{.62,1},{.78,2},{1.12,3},{1.21,4},{1.33,5},{1.56,6},{1.78,5},{1.93,4},{2.08,2}}
+local wizardPoses={{1.70,1},{1.94,2},{2.32,3},{2.45,4},{2.95,5},{3.43,6}}
+local barbarianHips={200,190,210,169,106,136}
+local barbarianWaist={245,245,246,253,250,250}
+local wizardX={{0,75},{.68,92},{1.19,92},{1.32,78},{1.65,91},{2.3,85},{2.48,103},{2.8,106},{3.4,94}}
+local barbarianX={{0,501},{.68,485},{1.08,493},{1.25,467},{1.47,463},{2.14,493},{2.86,493},{2.98,520},{3.38,504}}
+local cues={{.09,'siege-horn'},{1.325,'swing'},{1.525,'blocked'},{3.025,'cast'},{3.58,'wizard'}}
+local function ease(t)
+  t=math.max(0,math.min(1,t))
+  return t*t*(3-2*t)
+end
+local function position(keys,t)
+  for i=2,#keys do
+    local a,b=keys[i-1],keys[i]
+    if t<b[1] then return a[2]+(b[2]-a[2])*ease((t-a[1])/(b[1]-a[1])) end
+  end
+  return keys[#keys][2]
+end
+local function pose(keys,t)
+  for i=1,#keys do if t<keys[i][1] then return keys[i][2] end end
+  return 1
+end
+function scene.sounds(before,after,crossed)
+  for i=1,#cues do crossed(before,after,cues[i][1],cues[i][2]) end
+end
+function scene.load(g)
+  local ok,image=pcall(g.newImage,'art/intro-mist.png')
+  if ok then scene.mist=image end
+  ok,image=pcall(g.newImage,'art/intro-shade.png')
+  if ok then scene.shade=image end
+end
+local function layer(g,image,x,y,s,alpha)
+    if image then
+      local iw,ih=image:getDimensions()
+      g.setColor(1,1,1,alpha)
+      g.draw(image,x,y,0,s,s,iw*.5,ih*.5)
+    end
+  end
+function scene.draw(g,t,w,h,a,valley,keep,logo,wizard,barbarian,fonts,title,palette,shot)
+  local progress=t/scene.duration
+  local unit=math.min(w/600,h/1000)
+  g.setColor(.055,.047,.071,a);g.rectangle('fill',0,0,w,h)
+  if valley then
+    local iw,ih=valley:getDimensions()
+    layer(g,valley,w*.50,h*(.50+.008*progress),math.max(w/iw,h/ih)*(1.012+.065*progress),a)
+  end
+  if scene.mist then
+    layer(g,scene.mist,w*.506,h*.426,unit*(1+.23*progress),a)
+  elseif keep then layer(g,keep,w*.506,h*.40,unit*.77,a*.8) end
+  local clock=t*.80
+  local wx=w*.5+(position(wizardX,clock)-300)*unit
+  local bx=w*.5+(position(barbarianX,clock)-300)*unit
+  local base=h*.729
+  g.setColor(1,1,1,a)
+  if wizard then
+    g.draw(wizard.image,wizard.frames[pose(wizardPoses,clock)],wx,base,0,unit*.94,unit*.94,105,284)
+  end
+  if barbarian then
+    local i=pose(barbarianPoses,clock)
+    g.draw(barbarian.image,barbarian.frames[i],bx,base,0,-unit,unit,barbarianHips[i],barbarianWaist[i])
+  end
+  if wizard and clock>=2.46 and clock<=3.01 then
+    local gx=w*.5+(position(wizardX,2.46)-300+204*.94)*unit
+    shot('wizard',gx,w*.5+182*unit,base-217*.94*unit,math.max(4,12*unit),
+      1.66+(clock-2.46)*.34/.40,base-143*unit)
+  end
+  if scene.shade then
+    g.setColor(1,1,1,a);g.draw(scene.shade,0,h*.665,0,w,h*.335/128)
+  end
+  if logo then
+    local iw,ih=logo:getDimensions()
+    layer(g,logo,w*.5,h*.16,math.min(w*.92/iw,h*.23/ih)*(.96+.04*ease(t/1.05)),a)
+  end
+  local top=ease((t-.43)/.72)
+  title('LEAD YOUR ARMY',w*.5,h*.824+(1-top)*11*unit,w*.94,palette.gold,1,fonts.large,a*top,true)
+  local line=75*unit*ease((t-.65)/1.05)
+  g.setColor(.54,.43,.26,a*top);g.setLineWidth(math.max(1,unit));g.line(w*.5-line,h*.887,w*.5+line,h*.887)
+  local bottom=ease((t-.88)/.62)
+  title('Destroy the Enemy Fortress',w*.5,h*.918+(1-bottom)*10*unit,w*.94,palette.text,1,fonts.medium,a*bottom)
+  if t<.26 then g.setColor(.055,.047,.071,a*(1-ease(t/.26)));g.rectangle('fill',0,0,w,h) end
+end
+return scene
