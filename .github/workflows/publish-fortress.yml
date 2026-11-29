@@ -43,7 +43,7 @@ jobs:
       - name: Install Lua runtime for deterministic rules tests
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq liblua5.4-0
+          sudo apt-get install -y -qq liblua5.4-0 luajit
       - name: Build and validate the exact official SDK package
         run: |
           set -euo pipefail
@@ -60,6 +60,7 @@ jobs:
              .minZompaBuild >= 62 and
              (.modes | sort == ["local","online","solo"])' "$source/zompa.json"
           cmp "$source/zompa.lua" sdk-host/sdk/zompa.lua
+          (cd "$source" && luajit -e 'for path in io.lines() do assert(loadfile(path)) end' < <(printf '%s\n' ./*.lua))
           (cd "$source" && python3 tests/run_lua.py tests/*smoke.lua tests/autoplay.lua)
           tag="fortress-siege-final-conquest-v$version"
           filename="Fortress-Siege-Final-Conquest-v$version.zomp"
