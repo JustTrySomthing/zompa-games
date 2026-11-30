@@ -312,8 +312,8 @@ for first=1,2 do
   history={}
   red,blue=client(1),client(2)
   local redIntro,blueIntro=red.step(4.9),blue.step(4.9)
-  assert(redIntro['Start Game'] and redIntro['You · Red'] and redIntro['Mira Frost · Blue'])
-  assert(not blueIntro['Start Game'] and blueIntro['How to Play'] and blueIntro['You · Blue'] and blueIntro['Charles · Red'])
+  assert(redIntro['Start Game'] and not redIntro['You · Red'] and not redIntro['Mira Frost · Blue'])
+  assert(not blueIntro['Start Game'] and blueIntro['How to Play'] and not blueIntro['You · Blue'] and not blueIntro['Charles · Red'])
   red.start()
   assert(red.takeHostTurn()=='-:S')
   history[1]='S'
